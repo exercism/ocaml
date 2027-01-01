@@ -11,7 +11,17 @@ let ae exp got _test_ctxt = assert_equal ~printer:print_int_list_option exp got
   let {{slug}}_tests = [
     {{#cases}}
       "{{description}}" >::
-        ae {{#input}}{{expected}} ({{property}} {{instructions}}){{/input}};
+        {{#input}}
+        {{^evaluate_both}}
+        ae {{expected}} ({{property}} {{instructions}});
+        {{/evaluate_both}}
+        {{#evaluate_both}}
+        (fun _ ->
+          let first = evaluate {{instructionsFirst}} in
+          let second = evaluate {{instructionsSecond}} in
+          assert_equal {{expected}} (Option.all [first; second]));
+        {{/evaluate_both}}
+        {{/input}}
     {{/cases}}
   ]
 

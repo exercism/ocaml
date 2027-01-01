@@ -561,6 +561,12 @@ let edit_case ~(slug: string) (case: json) =
   | ("allergies", case) -> edit_allergies_case case
   | ("custom-set", case) -> edit_custom_set_case case
   | ("etl", case) -> edit_etl_case case
+  | ("forth", case) ->
+    let both = match Util.member "property" case with
+      | `String "evaluateBoth" -> true
+      | _ -> false
+    in
+    Util.combine (`Assoc [("evaluate_both", `Bool both)]) case
   | ("grade-school", case) -> edit_grade_school_case case
   | ("difference-of-squares", case) -> edit_difference_of_squares_case case
   | ("run-length-encoding", case) -> edit_run_length_encoding_case case
