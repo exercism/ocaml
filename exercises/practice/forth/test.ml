@@ -10,6 +10,8 @@ let ae exp got _test_ctxt = assert_equal ~printer:print_int_list_option exp got
 let parsing_and_numbers_tests = [
   "numbers just get pushed onto the stack" >::
   ae (Some [1; 2; 3; 4; 5]) (evaluate ["1 2 3 4 5"]);
+  "pushes negative numbers onto the stack" >::
+  ae (Some [-1; -2; -3; -4; -5]) (evaluate ["-1 -2 -3 -4 -5"]);
 ]
 
 
@@ -124,10 +126,17 @@ let user_defined_words_tests = [
   ae (Some [5; 6]) (evaluate [": foo 5 ;"; ": bar foo ;"; ": foo 6 ;"; "bar foo"]);
   "can define word that uses word with the same name" >::
   ae (Some [11]) (evaluate [": foo 10 ;"; ": foo foo 1 + ;"; "foo"]);
-  "cannot redefine numbers" >::
+  "cannot redefine non-negative numbers" >::
   ae None (evaluate [": 1 2 ;"]);
+  "cannot redefine negative numbers" >::
+  ae None (evaluate [": -1 2 ;"]);
   "errors if executing a non-existent word" >::
   ae None (evaluate ["foo"]);
+  "only defines locally" >::
+  (fun _ ->
+     let first = evaluate [": + - ;"; "1 1 +"] in
+     let second = evaluate ["1 1 +"] in
+     assert_equal (Some [[0]; [2]]) (Option.all [first; second]));
 ]
 
 
