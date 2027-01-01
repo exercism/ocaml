@@ -407,7 +407,10 @@ let edit_parameters ~(slug: string) (parameters: (string * json) list) = match (
   | ("triangle", ps) -> edit_triangle ps
   | ("two-fer", ps) -> edit_two_fer ps |> Option.return
   | ("custom-set", ps) -> unwrap_strings ps
-  | ("grade-school", ps) -> unwrap_strings ps
+  | ("grade-school", ps) ->
+    map_elements json_to_string ps
+    |> default_value ~key:"desiredGrade" ~value:""
+    |> Option.return
   | (_, ps) -> map_elements json_to_string ps |> Option.return
 
 let edit_difference_of_squares_case (case: json): json =
@@ -517,24 +520,18 @@ let edit_custom_set_case (case: json): json =
   | _ -> case
 
 let edit_grade_school_case (case: json): json =
-  let string_of_students () = Util.member "input" case
+  let students =
+    Util.member "input" case
     |> Util.member "students"
     |> Util.to_list
-    |> List.filter_map ~f:(fun student ->
-      match student with
-      | `List ((`String name)::(`Int grade)::_) -> Some (Printf.sprintf "add \"%s\" %i" name grade)
-      | _ -> None
-    )
-    |> fun l -> match l with
-       | [] -> ""
-       | _::_ when List.length l <= 3 -> Printf.sprintf " |> %s" (String.concat l ~sep:" |> ")
-       | _::_ -> Printf.sprintf "\n|> %s" (String.concat l ~sep:"\n|> ") in
-  let input = Util.member "input" case in
+    |> List.map ~f:(function
+      | `List [`String name; `Int grade] -> Printf.sprintf "(%S, %d)" name grade
+      | _ -> failwith "Invalid grade-school student")
+    |> String.concat ~sep:"; "
+  in
   Util.combine (`Assoc [
-    ("setup", `String (string_of_students ()));
-    ("input", Util.combine (`Assoc [
-      ("params", match Util.member "desiredGrade" input |> Util.to_int_option with Some grade -> `String (Int.to_string grade) | None -> `String "")
-    ]) input)
+    ("students", `String ("[" ^ students ^ "]"));
+    ("is_add", `Bool (String.equal (Util.member "property" case |> Util.to_string) "add"))
   ]) case
 
 let edit_etl_case (case : Yojson.Basic.t) : Yojson.Basic.t =
